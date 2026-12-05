@@ -30,7 +30,7 @@ function materialLabel(material) {
   return typeof material === 'string' ? '開啟教材' : material.title || material.name || material.label || '開啟教材'
 }
 
-const questionColors = [
+const weekColors = [
   { solid: '#ffd52e', light: '#fff7cc' },
   { solid: '#3b82f6', light: '#dbeafe' },
   { solid: '#f472b6', light: '#fce7f3' },
@@ -42,13 +42,17 @@ function questionLabel(questionNumber) {
   return questionNumber === undefined || questionNumber === null || questionNumber === '' ? '未分類題目' : `第 ${questionNumber} 題`
 }
 
-function questionColor(questionNumber) {
-  const value = String(questionNumber ?? 'unassigned')
+function weekLabel(weekNumber) {
+  return weekNumber === undefined || weekNumber === null || weekNumber === '' ? '未分類週次' : `第 ${weekNumber} 週`
+}
+
+function weekColor(weekNumber) {
+  const value = String(weekNumber ?? 'unassigned')
   const numericValue = Number(value)
   const index = Number.isFinite(numericValue)
-    ? Math.abs(numericValue) % questionColors.length
-    : [...value].reduce((total, character) => total + character.charCodeAt(0), 0) % questionColors.length
-  return questionColors[index]
+    ? Math.abs(numericValue) % weekColors.length
+    : [...value].reduce((total, character) => total + character.charCodeAt(0), 0) % weekColors.length
+  return weekColors[index]
 }
 
 function CoLearningCloudBoard({ outcomes }) {
@@ -57,9 +61,9 @@ function CoLearningCloudBoard({ outcomes }) {
   const [isDragging, setIsDragging] = useState(false)
   const dragStart = useRef(null)
   const dragged = useRef(false)
-  const questionGroups = outcomes.reduce((groups, outcome) => {
-    const key = outcome.questionNumber ?? 'unassigned'
-    if (!groups.some((group) => group.key === key)) groups.push({ key, questionNumber: outcome.questionNumber })
+  const weekGroups = outcomes.reduce((groups, outcome) => {
+    const key = outcome.weekNumber ?? outcome.weekId ?? 'unassigned'
+    if (!groups.some((group) => group.key === key)) groups.push({ key, weekNumber: outcome.weekNumber, weekTitle: outcome.weekTitle })
     return groups
   }, [])
 
@@ -114,11 +118,11 @@ function CoLearningCloudBoard({ outcomes }) {
           <br /><span className="text-wu-yellow">點擊雲朵，閱讀完整分享</span>
         </div>
         <div className="pointer-events-none absolute right-5 top-5 z-10 max-w-[42%] rounded-xl border border-white/20 bg-wu-black/75 p-3 text-xs font-bold text-white sm:right-8 sm:top-8">
-          <p className="mb-2 text-white/70">題目圖例</p>
+          <p className="mb-2 text-white/70">週次圖例</p>
           <div className="flex flex-wrap gap-2">
-            {questionGroups.map((group) => {
-              const color = questionColor(group.questionNumber)
-              return <span key={group.key} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-white/60" style={{ backgroundColor: color.solid }} />{questionLabel(group.questionNumber)}</span>
+            {weekGroups.map((group) => {
+              const color = weekColor(group.weekNumber)
+              return <span key={group.key} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border border-white/60" style={{ backgroundColor: color.solid }} />{weekLabel(group.weekNumber)}{group.weekTitle ? `・${group.weekTitle}` : ''}</span>
             })}
           </div>
         </div>
@@ -129,7 +133,7 @@ function CoLearningCloudBoard({ outcomes }) {
             const x = 50 + Math.cos(angle) * distance
             const y = 50 + Math.sin(angle) * distance * 0.72
             const large = index % 3 === 0
-            const color = questionColor(outcome.questionNumber)
+            const color = weekColor(outcome.weekNumber)
             return (
               <button
                 key={outcome.id || `${outcome.nickname}-${index}`}
@@ -143,7 +147,7 @@ function CoLearningCloudBoard({ outcomes }) {
                 <span className="relative block rounded-[48%_52%_48%_52%/55%_45%_55%_45%] border-2 border-wu-black px-5 py-5 transition-transform duration-200 group-hover:-translate-y-1 group-focus-visible:-translate-y-1" style={{ backgroundColor: color.light, boxShadow: `5px 5px 0 ${color.solid}` }}>
                   <span className="absolute -left-3 bottom-2 h-7 w-10 rounded-full border-2 border-wu-black" style={{ backgroundColor: color.light }} />
                   <span className="absolute -right-2 top-3 h-6 w-8 rounded-full border-2 border-wu-black" style={{ backgroundColor: color.light }} />
-                  <span className="relative block text-xs font-black tracking-wider text-wu-blue">{questionLabel(outcome.questionNumber)}</span>
+                  <span className="relative block text-xs font-black tracking-wider text-wu-blue">{weekLabel(outcome.weekNumber)}・{questionLabel(outcome.questionNumber)}</span>
                   <span className="relative mt-1 block truncate text-lg font-black text-wu-black">{outcome.nickname || '匿名學伴'}</span>
                   <span className="relative mt-2 block truncate text-xs font-bold text-gray-500">點擊閱讀完整分享</span>
                 </span>
@@ -162,8 +166,8 @@ function CoLearningCloudBoard({ outcomes }) {
               <button type="button" onClick={() => setActiveOutcome(null)} className="border-2 border-white px-3 py-1 font-black transition-colors hover:bg-white hover:text-wu-black" aria-label="關閉成果詳情">關閉</button>
             </div>
             <div className="p-6 sm:p-8">
-              <div className="border-l-4 p-5" style={{ borderColor: questionColor(activeOutcome.questionNumber).solid, backgroundColor: questionColor(activeOutcome.questionNumber).light }}>
-                <p className="text-sm font-black text-wu-black">{questionLabel(activeOutcome.questionNumber)}</p>
+              <div className="border-l-4 p-5" style={{ borderColor: weekColor(activeOutcome.weekNumber).solid, backgroundColor: weekColor(activeOutcome.weekNumber).light }}>
+                <p className="text-sm font-black text-wu-black">{weekLabel(activeOutcome.weekNumber)}・{questionLabel(activeOutcome.questionNumber)}</p>
                 <p className="mt-2 whitespace-pre-wrap text-lg font-black leading-7 text-wu-black">{activeOutcome.question || '題目尚未提供。'}</p>
                 {activeOutcome.questionEn && <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-gray-600">{activeOutcome.questionEn}</p>}
               </div>

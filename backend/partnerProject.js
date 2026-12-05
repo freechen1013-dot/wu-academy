@@ -230,9 +230,12 @@ export function createPartnerProjectRouter() {
         rest('project_weeks?status=in.(active,closed)&order=week_number.asc'),
         rest('project_submissions?status=eq.approved&select=id,week_id,nickname,response,feedback,question_number,question_zh_snapshot,question_en_snapshot,created_at&order=created_at.desc'),
       ]);
+      const weeksById = new Map(weeks.map((week) => [week.id, week]));
       const outcomes = (await attachSignedMedia(submissions)).map((submission) => ({
         id: submission.id,
         weekId: submission.week_id,
+        weekNumber: weeksById.get(submission.week_id)?.week_number,
+        weekTitle: weeksById.get(submission.week_id)?.title_zh,
         nickname: submission.nickname,
         response: submission.response,
         feedback: submission.feedback,
